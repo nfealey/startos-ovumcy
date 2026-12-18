@@ -46,7 +46,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
       subcontainer,
       exec: {
         command: [binary],
-        env: appEnv(config),
+        env: await appEnv(effects, config),
         user: appUser,
       },
       ready: {

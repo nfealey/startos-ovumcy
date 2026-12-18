@@ -39,7 +39,7 @@ export const mounts = () =>
     })
 
 // Shared by the daemon and every CLI command: a CLI run with a different DB_PATH would operate on a different, empty database.
-export const appEnv = (store: AppConfig | null) => ({
+export const appEnv = async (effects: T.Effects, store: AppConfig | null) => ({
   SECRET_KEY: store?.secretKey ?? '',
   DB_DRIVER: 'sqlite',
   DB_PATH: dbPath,
@@ -57,7 +57,7 @@ export const appEnv = (store: AppConfig | null) => ({
   TRUST_PROXY_ENABLED: 'true',
   PROXY_HEADER: 'X-Forwarded-For',
   // The host's address on lxcbr0: the source of every proxied request.
-  TRUSTED_PROXIES: '10.0.3.1,fd00:3::1',
+  TRUSTED_PROXIES: `${await sdk.getOsIp(effects)},fd00:3::1`,
 
   // The edge limiters key on IP alone, and every Tor client shares the box's own Tor daemon
   // address, so upstream's 8 per 15m is spent by a whole household. 40 per 15m stays under
@@ -101,7 +101,7 @@ export async function runCli(
       await sub.execFail(chownCommand, { user: 'root' })
 
       const { stdout } = await sub.execFail([binary, ...args], {
-        env: appEnv(store),
+        env: await appEnv(effects, store),
         user: appUser,
         input,
         // A first-ever command creates and migrates the database.
